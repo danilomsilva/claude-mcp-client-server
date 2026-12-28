@@ -14,7 +14,7 @@ You  →  main.py (chat app + Claude)  →  mcp_client.py (MCP client)  →  mcp
 
 - [x] **1. [Introducing MCP](https://academy.claude.com/courses/introduction-to-model-context-protocol/introducing-mcp)** Explain what MCP adds and how it differs from tool use
 - [x] **2. [MCP clients](https://academy.claude.com/courses/introduction-to-model-context-protocol/mcp-clients)** Trace one question through the app, client, server and Claude
-- [ ] Mini-quiz 1
+- [x] Mini-quiz 1
 
 ## Hands-on with MCP servers
 
