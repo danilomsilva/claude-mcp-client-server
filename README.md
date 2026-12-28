@@ -41,7 +41,7 @@ You  →  main.py (chat app + Claude)  →  mcp_client.py (MCP client)  →  mcp
 **6. [Defining resources](https://academy.claude.com/courses/introduction-to-model-context-protocol/defining-resources)**
 
 - [x] Add a direct resource, `docs://documents`, that lists the documents
-- [ ] Add a templated resource, `docs://documents/{doc_id}`, that returns one document
+- [x] Add a templated resource, `docs://documents/{doc_id}`, that returns one document
 
 **7. [Accessing resources](https://academy.claude.com/courses/introduction-to-model-context-protocol/accessing-resources)**
 
