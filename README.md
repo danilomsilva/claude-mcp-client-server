@@ -35,7 +35,7 @@ You  →  main.py (chat app + Claude)  →  mcp_client.py (MCP client)  →  mcp
 **5. [Implementing a client](https://academy.claude.com/courses/introduction-to-model-context-protocol/implementing-a-client)**
 
 - [x] Create `mcp_client.py`: connect to the server and clean up afterwards
-- [ ] Add `list_tools` and `call_tool`
+- [x] Add `list_tools` and `call_tool`
 - [ ] Create `main.py`: a chat loop where Claude can use the tools (needs an Anthropic API key in `.env`)
 
 **6. [Defining resources](https://academy.claude.com/courses/introduction-to-model-context-protocol/defining-resources)**

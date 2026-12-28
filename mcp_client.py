@@ -5,6 +5,7 @@ from contextlib import AsyncExitStack
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.types import CallToolResult, Tool
 
 
 class MCPClient:
@@ -26,6 +27,15 @@ class MCPClient:
             raise ConnectionError("Not connected to the MCP server. Call connect() first.")
         return self._session
 
+    async def list_tools(self) -> list[Tool]:
+        """Ask the server which tools it has."""
+        result = await self.session().list_tools()
+        return result.tools
+
+    async def call_tool(self, tool_name: str, tool_input: dict) -> CallToolResult:
+        """Ask the server to run one tool with these inputs."""
+        return await self.session().call_tool(tool_name, tool_input)
+
     async def close(self):
         self._session = None
         await self._cleanup.aclose()
@@ -45,8 +55,11 @@ class MCPClient:
 # Quick test: run `uv run mcp_client.py`.
 async def main():
     async with MCPClient(command="uv", args=["run", "mcp_server.py"]) as client:
-        await client.session().send_ping()
-        print("Connected to the MCP server")
+        for tool in await client.list_tools():
+            print(f"{tool.name}: {tool.description}")
+
+        result = await client.call_tool("read_doc_contents", {"doc_id": "report.pdf"})
+        print("\nreport.pdf:", result.content[0].text)
 
 
 if __name__ == "__main__":
