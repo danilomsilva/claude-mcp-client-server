@@ -23,7 +23,7 @@ You  →  main.py (chat app + Claude)  →  mcp_client.py (MCP client)  →  mcp
 - [x] Set up the project: Python environment, `"mcp[cli]<2"` (the course uses version 1 of the SDK) and `.gitignore`
 - [x] Create `mcp_server.py` with six in-memory documents
 - [x] Add the `read_doc_contents` tool
-- [ ] Add the `edit_document` tool
+- [x] Add the `edit_document` tool
 
 **4. [The server inspector](https://academy.claude.com/courses/introduction-to-model-context-protocol/the-server-inspector)**
 
