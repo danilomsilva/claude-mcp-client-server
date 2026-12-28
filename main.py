@@ -6,17 +6,19 @@ import os
 import anthropic
 from dotenv import load_dotenv
 
+from fake_claude import FakeClaude
 from mcp_client import MCPClient
 
-load_dotenv()  # Reads ANTHROPIC_API_KEY (and CLAUDE_MODEL, if set) from .env
+load_dotenv()  # Optional: a .env file with ANTHROPIC_API_KEY switches to the real Claude.
 
 MODEL = os.getenv("CLAUDE_MODEL") or "claude-opus-5-6"
 
 
 async def run_tool(client: MCPClient, tool_use) -> dict:
     """Run the tool Claude asked for, and wrap the output in the format Claude expects."""
-    print(f"  [tool] {tool_use.name} {tool_use.input}")
+    print(f"  [client -> server] run {tool_use.name} {tool_use.input}")
     result = await client.call_tool(tool_use.name, tool_use.input)
+    print(f"  [server -> client] {'error' if result.isError else 'result'}")
     return {
         "type": "tool_result",
         "tool_use_id": tool_use.id,
@@ -25,13 +27,14 @@ async def run_tool(client: MCPClient, tool_use) -> dict:
     }
 
 
-async def ask(claude: anthropic.AsyncAnthropic, client: MCPClient, messages: list) -> str:
+async def ask(claude: anthropic.AsyncAnthropic | FakeClaude, client: MCPClient, messages: list) -> str:
     """Send the conversation to Claude, running tools until Claude has its answer."""
     tools = [
         {"name": tool.name, "description": tool.description or "", "input_schema": tool.inputSchema}
         for tool in await client.list_tools()
     ]
 
+    print(f"  [app -> Claude] your question, plus {len(tools)} tools it can use")
     while True:
         response = await claude.messages.create(
             model=MODEL, max_tokens=16000, tools=tools, messages=messages
@@ -42,22 +45,22 @@ async def ask(claude: anthropic.AsyncAnthropic, client: MCPClient, messages: lis
         messages.append({"role": "assistant", "content": response.content})
 
         if response.stop_reason == "end_turn":
+            print("  [Claude -> app] the answer")
             return "\n".join(block.text for block in response.content if block.type == "text")
 
+        print("  [Claude -> app] please run a tool for me")
         results = [await run_tool(client, block) for block in response.content if block.type == "tool_use"]
         messages.append({"role": "user", "content": results})
+        print("  [app -> Claude] the tool results")
 
 
 async def main():
-    if not os.getenv("ANTHROPIC_API_KEY"):
-        print("No API key found. Add ANTHROPIC_API_KEY=your-key to the .env file.")
-        return
-
-    claude = anthropic.AsyncAnthropic()
+    use_real_claude = bool(os.getenv("ANTHROPIC_API_KEY"))
+    claude = anthropic.AsyncAnthropic() if use_real_claude else FakeClaude()
     messages = []  # The whole conversation: Claude gets all of it with every request.
 
     async with MCPClient(command="uv", args=["run", "mcp_server.py"]) as client:
-        print(f"Chatting with {MODEL}. Type 'quit' to stop.")
+        print(f"Chatting with {MODEL if use_real_claude else 'a stand-in for Claude'}. Type 'quit' to stop.")
         while True:
             try:
                 question = input("\n> ").strip()
