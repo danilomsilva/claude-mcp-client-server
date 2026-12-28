@@ -5,6 +5,7 @@ import os
 
 import anthropic
 from dotenv import load_dotenv
+from mcp import McpError
 
 from fake_claude import FakeClaude
 from mcp_client import MCPClient
@@ -54,6 +55,19 @@ async def ask(claude: anthropic.AsyncAnthropic | FakeClaude, client: MCPClient, 
         print("  [app -> Claude] the tool results")
 
 
+async def add_mentions(client: MCPClient, question: str) -> str:
+    """Add the contents of every @mentioned document, so Claude needs no tool to read it."""
+    if "@" not in question:
+        return question
+
+    for doc_id in await client.read_resource("docs://documents"):
+        if f"@{doc_id}" in question:
+            print(f"  [client -> server] read resource docs://documents/{doc_id}")
+            text = await client.read_resource(f"docs://documents/{doc_id}")
+            question += f'\n\n<document id="{doc_id}">\n{text}\n</document>'
+    return question
+
+
 async def main():
     use_real_claude = bool(os.getenv("ANTHROPIC_API_KEY"))
     claude = anthropic.AsyncAnthropic() if use_real_claude else FakeClaude()
@@ -61,6 +75,7 @@ async def main():
 
     async with MCPClient(command="uv", args=["run", "mcp_server.py"]) as client:
         print(f"Chatting with {MODEL if use_real_claude else 'a stand-in for Claude'}. Type 'quit' to stop.")
+        print("Type @ to see the documents you can mention.")
         while True:
             try:
                 question = input("\n> ").strip()
@@ -70,15 +85,18 @@ async def main():
                 break
             if not question:
                 continue
+            if question == "@":
+                print("\n".join(f"  @{doc_id}" for doc_id in await client.read_resource("docs://documents")))
+                continue
 
             so_far = len(messages)
-            messages.append({"role": "user", "content": question})
             try:
+                messages.append({"role": "user", "content": await add_mentions(client, question)})
                 print("\n" + await ask(claude, client, messages))
             except anthropic.AuthenticationError:
                 print("Claude rejected the API key. Check ANTHROPIC_API_KEY in .env.")
                 break
-            except (anthropic.APIError, RuntimeError) as error:
+            except (anthropic.APIError, McpError, RuntimeError) as error:
                 del messages[so_far:]  # Forget the failed question, so the chat can carry on.
                 print(f"Something went wrong: {error}")
 

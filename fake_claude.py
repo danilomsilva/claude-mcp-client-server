@@ -9,11 +9,13 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 DOC_ID = r"[\w-]+\.(?:md|pdf|docx|txt)"
-EDIT = re.compile(rf"(?:change|replace) (.+?) (?:to|with) (.+?) in (?:the )?({DOC_ID})", re.IGNORECASE)
+EDIT = re.compile(rf"(?:change|replace) (.+?) (?:to|with) (.+?) in (?:the )?@?({DOC_ID})", re.IGNORECASE)
+ATTACHED = re.compile(r'<document id=".+?">\n(.*?)\n</document>', re.DOTALL)
 
 HELP = (
     "I'm a simple stand-in for Claude, so I only understand questions like these:\n"
     "  What is in report.pdf?\n"
+    "  What is in @report.pdf?\n"
     "  Change 20m to 30m in report.pdf"
 )
 
@@ -33,6 +35,8 @@ class FakeClaude:
         if edit := EDIT.search(latest):
             old, new, doc_id = edit.groups()
             calls = [("edit_document", {"doc_id": doc_id, "old_str": old, "new_str": new})]
+        elif attached := ATTACHED.findall(latest):
+            return self._answer("\n".join(attached))  # Already in the message, so no tool is needed.
         else:
             calls = [("read_doc_contents", {"doc_id": doc_id}) for doc_id in re.findall(DOC_ID, latest)]
 
