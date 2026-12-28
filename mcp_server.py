@@ -1,6 +1,7 @@
 """The document MCP server: lets Claude read and edit a few made-up documents."""
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp.prompts import base
 from pydantic import Field
 
 mcp = FastMCP("DocumentMCP", log_level="ERROR")
@@ -60,6 +61,26 @@ def fetch_doc(doc_id: str) -> str:
         raise ValueError(f"Doc with id {doc_id} not found")
 
     return docs[doc_id]
+
+
+@mcp.prompt(
+    name="format",
+    description="Rewrites the contents of a document in Markdown.",
+)
+def format_document(
+    doc_id: str = Field(description="Id of the document to format, for example report.pdf"),
+) -> list[base.Message]:
+    prompt = f"""
+Rewrite this document in Markdown:
+
+<document_id>
+{doc_id}
+</document_id>
+
+Read the document first. Add headings, bullet points and tables where they help, but keep the meaning the same.
+Save your version with the edit_document tool, then reply with the final document only, without explaining your changes.
+"""
+    return [base.UserMessage(prompt.strip())]
 
 
 if __name__ == "__main__":

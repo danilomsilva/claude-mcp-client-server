@@ -50,7 +50,7 @@ You  →  main.py (chat app + Claude)  →  mcp_client.py (MCP client)  →  mcp
 
 **8. [Defining prompts](https://academy.claude.com/courses/introduction-to-model-context-protocol/defining-prompts)**
 
-- [ ] Add a `format` prompt that rewrites a document in Markdown
+- [x] Add a `format` prompt that rewrites a document in Markdown
 
 **9. [Prompts in the client](https://academy.claude.com/courses/introduction-to-model-context-protocol/prompts-in-the-client)**
 
