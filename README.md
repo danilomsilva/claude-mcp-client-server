@@ -1,65 +1,89 @@
-# Introduction to Model Context Protocol: learn by building
+# Document chat: an MCP client and server
 
-Hands-on route through the Claude Academy course [Introduction to Model Context Protocol](https://academy.claude.com/courses/introduction-to-model-context-protocol) (10 lessons plus a quiz).
+A small command-line chat app in Python that works with documents through [MCP](https://modelcontextprotocol.io). It has both sides of the protocol: a server that offers the documents, and a client that uses them.
 
-**What we build:** a command-line chatbot that works with documents through MCP. We write both sides: the server and the client. The course offers a starter project, but we build everything from scratch.
+It runs **without an API key**. By default, a simple stand-in plays the part of Claude, so you can follow every message for free. Add a key and the same code talks to the real Claude.
 
 ```
-You  →  main.py (chat app + Claude)  →  mcp_client.py (MCP client)  →  mcp_server.py (MCP server)  →  documents
+You  →  main.py (chat app)  →  mcp_client.py (MCP client)  →  mcp_server.py (MCP server)  →  documents
+              ↕
+    Claude, or fake_claude.py
 ```
 
-**How each step works:** explain a small piece, build it, run it, then tick the box and push.
+It's a learning project, so the documents are six made-up ones kept in memory.
 
-## Introduction
+## Run it
 
-- [x] **1. [Introducing MCP](https://academy.claude.com/courses/introduction-to-model-context-protocol/introducing-mcp)** Explain what MCP adds and how it differs from tool use
-- [x] **2. [MCP clients](https://academy.claude.com/courses/introduction-to-model-context-protocol/mcp-clients)** Trace one question through the app, client, server and Claude
-- [x] Mini-quiz 1
+You need [uv](https://docs.astral.sh/uv/), which installs everything else on the first run.
 
-## Hands-on with MCP servers
+```
+git clone https://github.com/danilomsilva/claude-mcp-client-server.git
+cd claude-mcp-client-server
+uv run main.py
+```
 
-**3. [Defining tools with MCP](https://academy.claude.com/courses/introduction-to-model-context-protocol/defining-tools-with-mcp)**
+The app starts the MCP server for you.
 
-- [x] Set up the project: Python environment, `"mcp[cli]<2"` (the course uses version 1 of the SDK) and `.gitignore`
-- [x] Create `mcp_server.py` with six in-memory documents
-- [x] Add the `read_doc_contents` tool
-- [x] Add the `edit_document` tool
+## Try it
 
-**4. [The server inspector](https://academy.claude.com/courses/introduction-to-model-context-protocol/the-server-inspector)**
+- `What is in report.pdf?`
+- `What is in @report.pdf?`
+- `Change 20m to 30m in report.pdf`
+- `/format report.pdf`
+- `@` lists the documents, and `/` lists the commands
 
-- [x] Run both tools in the inspector, and check that an edit is still there on the next read
-- [x] Mini-quiz 2
+The chat prints each step, so you can see who talks to whom:
 
-## Connecting with MCP clients
+```
+> What is in report.pdf?
+  [app -> Claude] your question, plus 2 tools it can use
+  [Claude -> app] please run a tool for me
+  [client -> server] run read_doc_contents {'doc_id': 'report.pdf'}
+  [server -> client] result
+  [app -> Claude] the tool results
+  [Claude -> app] the answer
 
-**5. [Implementing a client](https://academy.claude.com/courses/introduction-to-model-context-protocol/implementing-a-client)**
+The report details the state of a 20m condenser tower.
+```
 
-- [x] Create `mcp_client.py`: connect to the server and clean up afterwards
-- [x] Add `list_tools` and `call_tool`
-- [x] Create `main.py`: a chat loop where Claude can use the tools (a simple stand-in plays Claude, so no API key is needed)
+Ask about `@report.pdf` instead and the tool steps disappear, because the app has already put the document in the message.
 
-**6. [Defining resources](https://academy.claude.com/courses/introduction-to-model-context-protocol/defining-resources)**
+The stand-in follows a few fixed rules, so it only understands questions like the ones above. Edits are lost when you quit.
 
-- [x] Add a direct resource, `docs://documents`, that lists the documents
-- [x] Add a templated resource, `docs://documents/{doc_id}`, that returns one document
+## What the server offers
 
-**7. [Accessing resources](https://academy.claude.com/courses/introduction-to-model-context-protocol/accessing-resources)**
+| Type | Name | What it does | Who decides to use it |
+|---|---|---|---|
+| Tool | `read_doc_contents` | Reads a document | Claude |
+| Tool | `edit_document` | Replaces text in a document | Claude |
+| Resource | `docs://documents` | Lists the documents | The app, when you type `@` |
+| Resource | `docs://documents/{doc_id}` | Returns one document | The app, when you type `@report.pdf` |
+| Prompt | `format` | Asks for a document to be rewritten in Markdown | You, by typing `/format` |
 
-- [x] Add `read_resource` to the client
-- [x] Mention a document with `@` in the chat to add its contents to the message
+## The files
 
-**8. [Defining prompts](https://academy.claude.com/courses/introduction-to-model-context-protocol/defining-prompts)**
+| File | What it does |
+|---|---|
+| `mcp_server.py` | The MCP server: the documents, tools, resources and prompt |
+| `mcp_client.py` | The MCP client: starts the server, connects over stdio and always closes the connection |
+| `main.py` | The chat app: passes messages between you, Claude and the client |
+| `fake_claude.py` | The stand-in for Claude |
 
-- [x] Add a `format` prompt that rewrites a document in Markdown
+## Other ways to run it
 
-**9. [Prompts in the client](https://academy.claude.com/courses/introduction-to-model-context-protocol/prompts-in-the-client)**
+**Test the server by hand with the MCP Inspector** (needs Node.js):
 
-- [x] Add `list_prompts` and `get_prompt` to the client
-- [x] Run the prompt with `/format` in the chat
-- [ ] Mini-quiz 3
+```
+uv run mcp dev mcp_server.py
+```
 
-## Assessment and wrap up
+**Use the real Claude:** create a `.env` file with your [API key](https://platform.claude.com/settings/keys). API usage is billed to your account.
 
-- [ ] Full practice quiz covering all the lessons
-- [ ] **[Final assessment on MCP](https://academy.claude.com/courses/introduction-to-model-context-protocol/final-assessment-on-mcp)** Pass the course quiz
-- [ ] **10. [MCP review](https://academy.claude.com/courses/introduction-to-model-context-protocol/mcp-review)** Recap who controls tools, resources and prompts
+```
+ANTHROPIC_API_KEY=your-key
+CLAUDE_MODEL=claude-haiku-5-5
+```
+
+`CLAUDE_MODEL` is optional, and the default is `claude-opus-5-6`. Git ignores `.env`, so your key stays on your computer.
+
+Built while taking Claude Academy's [Introduction to Model Context Protocol](https://academy.claude.com/courses/introduction-to-model-context-protocol) course. It uses version 1 of the MCP Python SDK, like the course.
