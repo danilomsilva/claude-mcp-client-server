@@ -47,5 +47,11 @@ def edit_document(
     return f"Updated {doc_id}"
 
 
+@mcp.resource("docs://documents", mime_type="application/json")
+def list_docs() -> list[str]:
+    """The ids of all the documents."""
+    return list(docs)
+
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")
