@@ -4,10 +4,15 @@ A small command-line chat app in Python that works with documents through [MCP](
 
 It runs **without an API key**. By default, a simple stand-in plays the part of Claude, so you can follow every message for free. Add a key and the same code talks to the real Claude.
 
-```
-You  →  main.py (chat app)  →  mcp_client.py (MCP client)  →  mcp_server.py (MCP server)  →  documents
-              ↕
-    Claude, or fake_claude.py
+```mermaid
+flowchart LR
+    you([You]) <--> app
+    subgraph program [The app]
+        app["main.py<br/>(chat app)"] <--> client["mcp_client.py<br/>(MCP client)"]
+    end
+    app <--> claude["Claude, or<br/>fake_claude.py"]
+    client <-->|"MCP over stdio"| server["mcp_server.py<br/>(MCP server)"]
+    server <--> docs[("Documents<br/>(in memory)")]
 ```
 
 It's a learning project, so the documents are six made-up ones kept in memory.
@@ -47,6 +52,42 @@ The report details the state of a 20m condenser tower.
 ```
 
 Ask about `@report.pdf` instead and the tool steps disappear, because the app has already put the document in the message.
+
+Here are both versions. Claude never talks to the server itself: every request goes through the app and its client.
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant App as main.py
+    participant Claude
+    participant Client as mcp_client.py
+    participant Server as mcp_server.py
+
+    alt What is in report.pdf?
+        You->>App: Question
+        App->>Client: Which tools are there?
+        Client->>Server: List tools
+        Server-->>Client: 2 tools
+        Client-->>App: 2 tools
+        App->>Claude: Question and tools
+        Claude-->>App: Please run read_doc_contents
+        App->>Client: Run it
+        Client->>Server: Call tool
+        Server-->>Client: Document text
+        Client-->>App: Document text
+        App->>Claude: Tool result
+    else What is in @report.pdf?
+        You->>App: Question
+        App->>Client: Get the document
+        Client->>Server: Read resource
+        Server-->>Client: Document text
+        Client-->>App: Document text
+        Note over App,Server: The app lists the tools here too
+        App->>Claude: Question, document and tools
+    end
+    Claude-->>App: Answer
+    App-->>You: Answer
+```
 
 The stand-in follows a few fixed rules, so it only understands questions like the ones above. Edits are lost when you quit.
 
