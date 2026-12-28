@@ -27,7 +27,7 @@ You  →  main.py (chat app + Claude)  →  mcp_client.py (MCP client)  →  mcp
 
 **4. [The server inspector](https://academy.claude.com/courses/introduction-to-model-context-protocol/the-server-inspector)**
 
-- [ ] Run both tools in the inspector, and check that an edit is still there on the next read
+- [x] Run both tools in the inspector, and check that an edit is still there on the next read
 - [ ] Mini-quiz 2
 
 ## Connecting with MCP clients
