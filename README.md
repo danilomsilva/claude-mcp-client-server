@@ -20,7 +20,7 @@ You  →  main.py (chat app + Claude)  →  mcp_client.py (MCP client)  →  mcp
 
 **3. [Defining tools with MCP](https://academy.claude.com/courses/introduction-to-model-context-protocol/defining-tools-with-mcp)**
 
-- [ ] Set up the project: Python environment, `"mcp[cli]<2"` (the course uses version 1 of the SDK) and `.gitignore`
+- [x] Set up the project: Python environment, `"mcp[cli]<2"` (the course uses version 1 of the SDK) and `.gitignore`
 - [ ] Create `mcp_server.py` with six in-memory documents
 - [ ] Add the `read_doc_contents` tool
 - [ ] Add the `edit_document` tool
