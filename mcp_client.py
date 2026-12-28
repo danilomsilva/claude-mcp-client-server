@@ -1,11 +1,13 @@
 """The MCP client: starts an MCP server, connects to it, and cleans up afterwards."""
 
 import asyncio
+import json
 from contextlib import AsyncExitStack
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.types import CallToolResult, Tool
+from pydantic import AnyUrl
 
 
 class MCPClient:
@@ -35,6 +37,14 @@ class MCPClient:
     async def call_tool(self, tool_name: str, tool_input: dict) -> CallToolResult:
         """Ask the server to run one tool with these inputs."""
         return await self.session().call_tool(tool_name, tool_input)
+
+    async def read_resource(self, uri: str):
+        """Read a resource: JSON comes back as Python data, anything else as text."""
+        result = await self.session().read_resource(AnyUrl(uri))
+        resource = result.contents[0]
+        if resource.mimeType == "application/json":
+            return json.loads(resource.text)
+        return resource.text
 
     async def close(self):
         self._session = None

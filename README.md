@@ -45,7 +45,7 @@ You  →  main.py (chat app + Claude)  →  mcp_client.py (MCP client)  →  mcp
 
 **7. [Accessing resources](https://academy.claude.com/courses/introduction-to-model-context-protocol/accessing-resources)**
 
-- [ ] Add `read_resource` to the client
+- [x] Add `read_resource` to the client
 - [ ] Mention a document with `@` in the chat to add its contents to the message
 
 **8. [Defining prompts](https://academy.claude.com/courses/introduction-to-model-context-protocol/defining-prompts)**
