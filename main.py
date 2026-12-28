@@ -68,6 +68,24 @@ async def add_mentions(client: MCPClient, question: str) -> str:
     return question
 
 
+async def run_command(client: MCPClient, command: str) -> list:
+    """Turn a command like `/format report.pdf` into the messages of that prompt."""
+    name, *values = command[1:].split() or [""]
+    prompts = {prompt.name: prompt for prompt in await client.list_prompts()}
+    names = [arg.name for arg in prompts[name].arguments or []] if name in prompts else []
+
+    if name not in prompts or len(values) != len(names):
+        print("Commands you can use:")
+        for prompt in prompts.values():
+            inputs = "".join(f" <{arg.name}>" for arg in prompt.arguments or [])
+            print(f"  /{prompt.name}{inputs}: {prompt.description}")
+        return []
+
+    print(f"  [client -> server] get prompt {name} {values}")
+    prompt_messages = await client.get_prompt(name, dict(zip(names, values)))
+    return [{"role": message.role, "content": message.content.text} for message in prompt_messages]
+
+
 async def main():
     use_real_claude = bool(os.getenv("ANTHROPIC_API_KEY"))
     claude = anthropic.AsyncAnthropic() if use_real_claude else FakeClaude()
@@ -75,7 +93,7 @@ async def main():
 
     async with MCPClient(command="uv", args=["run", "mcp_server.py"]) as client:
         print(f"Chatting with {MODEL if use_real_claude else 'a stand-in for Claude'}. Type 'quit' to stop.")
-        print("Type @ to see the documents you can mention.")
+        print("Type @ to see the documents you can mention, or / to see the commands.")
         while True:
             try:
                 question = input("\n> ").strip()
@@ -91,7 +109,13 @@ async def main():
 
             so_far = len(messages)
             try:
-                messages.append({"role": "user", "content": await add_mentions(client, question)})
+                if question.startswith("/"):
+                    new_messages = await run_command(client, question)
+                    if not new_messages:
+                        continue
+                    messages.extend(new_messages)
+                else:
+                    messages.append({"role": "user", "content": await add_mentions(client, question)})
                 print("\n" + await ask(claude, client, messages))
             except anthropic.AuthenticationError:
                 print("Claude rejected the API key. Check ANTHROPIC_API_KEY in .env.")
