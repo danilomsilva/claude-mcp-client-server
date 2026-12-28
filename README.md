@@ -54,7 +54,7 @@ You  →  main.py (chat app + Claude)  →  mcp_client.py (MCP client)  →  mcp
 
 **9. [Prompts in the client](https://academy.claude.com/courses/introduction-to-model-context-protocol/prompts-in-the-client)**
 
-- [ ] Add `list_prompts` and `get_prompt` to the client
+- [x] Add `list_prompts` and `get_prompt` to the client
 - [ ] Run the prompt with `/format` in the chat
 - [ ] Mini-quiz 3
 

@@ -6,7 +6,7 @@ from contextlib import AsyncExitStack
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-from mcp.types import CallToolResult, Tool
+from mcp.types import CallToolResult, Prompt, PromptMessage, Tool
 from pydantic import AnyUrl
 
 
@@ -45,6 +45,16 @@ class MCPClient:
         if resource.mimeType == "application/json":
             return json.loads(resource.text)
         return resource.text
+
+    async def list_prompts(self) -> list[Prompt]:
+        """Ask the server which prompts it has."""
+        result = await self.session().list_prompts()
+        return result.prompts
+
+    async def get_prompt(self, prompt_name: str, args: dict[str, str]) -> list[PromptMessage]:
+        """Get a prompt's messages, with these arguments filled in."""
+        result = await self.session().get_prompt(prompt_name, args)
+        return result.messages
 
     async def close(self):
         self._session = None
